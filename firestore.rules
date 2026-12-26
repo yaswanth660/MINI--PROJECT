@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- Helper Functions ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.role == 'Admin';
+    }
+
+    function isCollegeAdmin() {
+      return isAdmin() && request.auth.token.adminType == 'College';
+    }
+
+    function isGovernmentAdmin() {
+      return isAdmin() && request.auth.token.adminType == 'Government';
+    }
+
+    function hasProfileRole(expectedRole) {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == expectedRole;
+    }
+
+    function isValidStatus(status) {
+      return status in ['Submitted', 'Under Review', 'In Progress', 'Resolved'];
+    }
+
+    function isCollegeComplaint(data) {
+      return data.role == 'Student' && (
+        !('complaintType' in data) || data.complaintType == 'College'
+      );
+    }
+
+    function isGovernmentComplaint(data) {
+      return data.complaintType == 'Government' && data.role == 'Public';
+    }
+
+    // ---- Users Collection ----
+    match /users/{userId} {
+      // Users can only read their own profile
+      allow read: if isSignedIn() && request.auth.uid == userId;
+
+      // Users can only create their own Student or Public profile (never Admin)
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == userId
+        && request.resource.data.role in ['Student', 'Public']
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'email', 'role', 'identity', 'mobile', 'createdAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 0
+        && request.resource.data.identity is string
+        && request.resource.data.identity.size() > 0
+        && request.resource.data.createdAt == request.time;
+
+      // Users can update only non-privileged profile fields (cannot change uid, role, email, or createdAt)
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'identity', 'mobile'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0;
+
+      allow delete: if false;
+    }
+
+    // ---- Complaints Collection ----
+    match /complaints/{complaintId} {
+      // Read permissions (strict separation between College and Government).
+      // Constraints match frontend queries statically for Firestore list evaluation.
+      allow read: if
+        // College Admin: College complaints only (create rules enforce role == 'Student' <-> complaintType == 'College')
+        (isCollegeAdmin() && resource.data.role == 'Student')
+        // Government Admin: Government complaints only
+        || (isGovernmentAdmin() && resource.data.complaintType == 'Government')
+        // Student: only their own College complaints
+        || (isSignedIn() && hasProfileRole('Student') && resource.data.userId == request.auth.uid && resource.data.role == 'Student')
+        // Public user: only their own Government complaints
+        || (isSignedIn() && hasProfileRole('Public') && resource.data.userId == request.auth.uid && resource.data.complaintType == 'Government');
+
+      // Create permissions
+      allow create: if
+        // Student submits a College complaint
+        (
+          hasProfileRole('Student')
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.role == 'Student'
+          && request.resource.data.complaintType == 'College'
+          && request.resource.data.complaintId == complaintId
+          && request.resource.data.status == 'Submitted'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.keys().hasOnly([
+            'complaintId', 'userId', 'studentName', 'email', 'collegeId',
+            'role', 'complaintType', 'title', 'category', 'description',
+            'status', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.studentName is string
+          && request.resource.data.email is string
+          && request.resource.data.collegeId is string
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0
+          && request.resource.data.category in [
+            'Infrastructure', 'Academic', 'Examination',
+            'Hostel', 'Transport', 'Other'
+          ]
+        )
+        // Public user submits a Government complaint
+        || (
+          hasProfileRole('Public')
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.role == 'Public'
+          && request.resource.data.complaintType == 'Government'
+          && request.resource.data.complaintId is string
+          && request.resource.data.complaintId.size() > 0
+          && request.resource.data.status == 'Submitted'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.keys().hasOnly([
+            'complaintId', 'userId', 'role', 'complaintType',
+            'fullName', 'citizenName', 'email', 'mobileNumber',
+            'department', 'category', 'title', 'description',
+            'status', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.fullName is string
+          && request.resource.data.fullName.size() > 0
+          && request.resource.data.citizenName is string
+          && request.resource.data.citizenName.size() > 0
+          && request.resource.data.email is string
+          && request.resource.data.email.size() > 0
+          && request.resource.data.mobileNumber is string
+          && request.resource.data.mobileNumber.size() >= 10
+          && request.resource.data.department in [
+            'Water Supply & Sanitation', 'Electricity & Power',
+            'Roads & Infrastructure', 'Healthcare & Hospitals',
+            'Municipal Services', 'Education', 'Police & Public Safety',
+            'Transport', 'Revenue & Land', 'Other'
+          ]
+          && request.resource.data.category in [
+            'Service Delay', 'Infrastructure Damage',
+            'Corruption / Misconduct', 'Billing / Fee Issue',
+            'Public Safety', 'Sanitation & Hygiene',
+            'Water / Power Outage', 'Other'
+          ]
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.description is string
+          && request.resource.data.description.size() > 0
+        );
+
+      // Update permissions: ONLY authorized admins can update status & updatedAt.
+      // Ownership (userId), role, and complaintType are strictly immutable.
+      allow update: if
+        (
+          isCollegeAdmin()
+          && isCollegeComplaint(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && isValidStatus(request.resource.data.status)
+          && request.resource.data.updatedAt == request.time
+        )
+        || (
+          isGovernmentAdmin()
+          && isGovernmentComplaint(resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && isValidStatus(request.resource.data.status)
+          && request.resource.data.updatedAt == request.time
+        );
+
+      // Prevent accidental or unauthorized deletion of complaints
+      allow delete: if false;
+    }
+
+    // Deny all other collections and documents by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

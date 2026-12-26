@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ResolveNow - Smart Complaint Portal</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #eef3ff;
+            color: #172554;
+        }
+
+        header {
+            background: linear-gradient(120deg, #312eaf, #2563eb);
+            color: white;
+            text-align: center;
+            padding: 35px 15px;
+        }
+
+        header h1 {
+            margin: 0 0 10px;
+            font-size: 32px;
+        }
+
+        header p {
+            font-size: 17px;
+        }
+
+        nav {
+            background: white;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        nav a {
+            color: #1d4ed8;
+            text-decoration: none;
+            font-weight: bold;
+            margin: 0 12px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #d5def0;
+        }
+
+        h2 {
+            color: #1d4ed8;
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: 2px solid #2563eb;
+            border-color: #2563eb;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 13px 22px;
+            border-radius: 7px;
+            margin-top: 20px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #1e40af;
+        }
+
+        .hint {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .success {
+            display: none;
+            background: #dcfce7;
+            color: #166534;
+            padding: 15px;
+            margin-top: 18px;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .complaint {
+            background: #f8fafc;
+            border-left: 5px solid #2563eb;
+            padding: 16px;
+            margin-top: 15px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            color: #2563eb;
+            font-weight: bold;
+        }
+
+        footer {
+            text-align: center;
+            background: #172554;
+            color: white;
+            padding: 20px;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 24px;
+            }
+
+            nav a {
+                display: inline-block;
+                margin: 7px;
+            }
+
+            .container {
+                padding: 12px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>ResolveNow</h1>
+        <p>Smart Complaint Management Portal</p>
+    </header>
+
+    <nav>
+        <a href="#home">Home</a>
+        <a href="#complaint">Submit Complaint</a>
+        <a href="#track">Track Complaint</a>
+    </nav>
+
+    <div class="container">
+
+        <section class="card" id="home">
+            <h2>Welcome to ResolveNow</h2>
+            <p>Submit your complaints and help us improve our community.</p>
+        </section>
+
+        <section class="card" id="complaint">
+            <h2>Submit Your Complaint</h2>
+
+            <form id="complaintForm">
+
+                <label for="name">Your Name</label>
+                <input type="text" id="name" placeholder="Enter your name" required>
+
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+
+                <label for="category">Complaint Category</label>
+                <select id="category" required>
+                    <option value="">Select category</option>
+                    <option>Water</option>
+                    <option>Electricity</option>
+                    <option>Road</option>
+                    <option>Sanitation</option>
+                    <option>Other</option>
+                </select>
+
+                <label for="description">Complaint Description</label>
+                <textarea id="description" placeholder="Describe your complaint" required></textarea>
+
+                <button type="submit">Submit Complaint</button>
+
+            </form>
+
+            <div class="success" id="successMessage">
+                Complaint submitted successfully!
+            </div>
+        </section>
+
+        <section class="card" id="track">
+    <h2>Track Your Complaint</h2>
+
+    <label for="trackingId">Enter Complaint ID</label>
+    <input type="text" id="trackingId"
+           placeholder="Enter your complaint ID">
+
+    <button type="button" onclick="trackComplaint()">
+        Track Complaint
+    </button>
+
+    <div id="trackingResult"></div>
+
+    <h2>Submitted Complaints</h2>
+
+    <div id="complaintList">
+        <p>No complaints submitted yet.</p>
+    </div>
+</section>
+
+    </div>
+    </div>
+
+
+ <section class="card" id="adminLogin">
+    <h2>Admin Login</h2>
+
+    <label for="adminUsername">Username</label>
+    <input type="text" id="adminUsername" placeholder="Enter admin username">
+
+    <label for="adminPassword">Password</label>
+    <input type="password" id="adminPassword" placeholder="Enter admin password">
+
+    <button type="button" onclick="adminLogin()">
+        Login
+    </button>
+
+    <p id="loginMessage"></p>
+</section> 
+<section class="card" id="admin" style="display: none;"></section>  
+    <h2>Admin Dashboard</h2>
+    <div id="adminComplaintList">
+        <p>No complaints available.</p>
+    </div>
+</section>
+
+<footer>
+
+    <footer>
+        <p>© 2026 ResolveNow | Smart Complaint Management Portal</p>
+    </footer>
+
+    <script>
+const form = document.getElementById("complaintForm");
+const list = document.getElementById("complaintList");
+const message = document.getElementById("successMessage");
+
+let complaints = JSON.parse(localStorage.getItem("complaints")) || [];
+
+form.addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    const name = document.getElementById("name").value;
+    const email = document.getElementById("email").value;
+    const category = document.getElementById("category").value;
+    const description = document.getElementById("description").value;
+
+    const complaintId = "RN" + Date.now();
+
+    const complaintData = {
+        id: complaintId,
+        name: name,
+        email: email,
+        category: category,
+        description: description,
+        status: "Submitted"
+    };
+
+    complaints.push(complaintData);
+
+    complaints.push(complaintData);
+
+localStorage.setItem("complaints", JSON.stringify(complaints));
+
+    const complaint = document.createElement("div");
+    complaint.className = "complaint";
+
+    const heading = document.createElement("h3");
+    heading.textContent = category + " Complaint";
+
+    const idText = document.createElement("p");
+    idText.textContent = "Complaint ID: " + complaintId;
+
+    const person = document.createElement("p");
+    person.textContent = "Name: " + name;
+
+    const details = document.createElement("p");
+    details.textContent = description;
+
+    const status = document.createElement("p");
+    status.className = "status";
+    status.textContent = "Status: Submitted";
+
+    complaint.append(heading, idText, person, details, status);
+
+    if (list.querySelector("p")) {
+        list.innerHTML = "";
+    }
+
+    list.prepend(complaint);
+
+    message.textContent = "Complaint submitted successfully! Your ID: " + complaintId;
+    message.style.display = "block";
+
+    form.reset();
+});
+
+function trackComplaint() {
+    const enteredId = document.getElementById("trackingId").value.trim();
+    const result = document.getElementById("trackingResult");
+
+    const found = complaints.find(item => item.id === enteredId);
+
+    if (found) {
+        result.textContent =
+            "Complaint found! Category: " + found.category +
+            " | Status: " + found.status;
+    } else {
+        result.textContent = "Complaint ID not found.";
+    }
+}
+function displayAdminComplaints() {
+    const adminList = document.getElementById("adminComplaintList");
+
+    adminList.innerHTML = "";
+
+    if (complaints.length === 0) {
+        adminList.textContent = "No complaints available.";
+        return;
+    }
+
+    complaints.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = "complaint";
+
+        const heading = document.createElement("h3");
+        heading.textContent = item.category + " Complaint";
+
+        const id = document.createElement("p");
+        id.textContent = "Complaint ID: " + item.id;
+
+        const name = document.createElement("p");
+        name.textContent = "Name: " + item.name;
+
+        const status = document.createElement("p");
+        status.textContent = "Status: " + item.status;
+
+        const select = document.createElement("select");
+
+        ["Submitted", "In Progress", "Resolved"].forEach(value => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+        });
+
+        select.value = item.status;
+
+        select.addEventListener("change", function() {
+            item.status = select.value;
+
+            localStorage.setItem(
+                "complaints",
+                JSON.stringify(complaints)
+            );
+
+            status.textContent = "Status: " + item.status;
+        });
+
+        card.append(heading, id, name, status, select);
+        adminList.appendChild(card);
+    });
+}
+
+displayAdminComplaints();
+.color = "green";
+        dashboard.style.display = "block";
+    } else {
+        message.textContent = "Invalid username or password!";
+        message.style.color = "red";
+    }
+}
+#admin {
+    display: none;
+    function adminLogin() {
+    const username = document.getElementById("adminUsername").value;
+    const password = document.getElementById("adminPassword").value;
+    const message = document.getElementById("loginMessage");
+    const dashboard = document.getElementById("admin");
+
+    if (username === "admin" && password === "12345") {
+        message.textContent = "Login successful!";
+        message.style.color = "green";
+        dashboard.style.display = "block";
+    } else {
+        message.textContent = "Invalid username or password!";
+        message.style.color = "red";
+    }
+}
+}
+</script>            
+
+</body>
+</html>
