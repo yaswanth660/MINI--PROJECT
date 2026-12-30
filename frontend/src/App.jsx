@@ -353,8 +353,8 @@ function App() {
         <div className="home-shell">
           <header className="hero-header">
             <div className="hero-inner">
-              <span className="hero-badge">Unified Grievance Redressal</span>
-              <h1>Complaint Management System</h1>
+              <span className="hero-badge">Smart Complaint Portal</span>
+              <h1>Smart Complaint Portal</h1>
               <p>College &amp; Government Grievance Portal</p>
             </div>
           </header>
